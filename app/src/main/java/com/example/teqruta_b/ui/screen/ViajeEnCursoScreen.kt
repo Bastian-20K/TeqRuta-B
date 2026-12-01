@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.teqruta_b.model.EstadoViaje
@@ -63,7 +64,7 @@ fun ViajeEnCursoScreen(
                     Text(text = it, color = MaterialTheme.colorScheme.error)
                 }
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.testTag("viaje_odometro_final").fillMaxWidth()
         )
 
         OutlinedTextField(
@@ -78,7 +79,7 @@ fun ViajeEnCursoScreen(
                     Text(text = it, color = MaterialTheme.colorScheme.error)
                 }
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.testTag("viaje_peajes").fillMaxWidth()
         )
 
         Button(

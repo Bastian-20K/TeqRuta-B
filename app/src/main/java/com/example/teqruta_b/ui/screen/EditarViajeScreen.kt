@@ -6,7 +6,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -37,9 +39,9 @@ fun EditarViajeScreen(
         return
     }
 
-    var origen by remember { mutableStateOf(viaje.origen) }
-    var destino by remember { mutableStateOf(viaje.destino) }
-    var peajes by remember { mutableStateOf(viaje.peajes) }
+    var origen by rememberSaveable(viajeId) { mutableStateOf(viaje.origen) }
+    var destino by rememberSaveable(viajeId) { mutableStateOf(viaje.destino) }
+    var peajes by rememberSaveable(viajeId) { mutableStateOf(viaje.peajes) }
     var errorMensaje by remember { mutableStateOf<String?>(null) }
     var menuExpandido by remember { mutableStateOf(false) }
 
@@ -72,7 +74,7 @@ fun EditarViajeScreen(
             value = origen,
             onValueChange = { origen = it; errorMensaje = null },
             label = { Text("Lugar de Origen") },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.testTag("edicion_origen").fillMaxWidth()
         )
 
         ExposedDropdownMenuBox(
@@ -85,7 +87,7 @@ fun EditarViajeScreen(
                 readOnly = true,
                 label = { Text("Clínica u Hospital Destino") },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = menuExpandido) },
-                modifier = Modifier
+                modifier = Modifier.testTag("edicion_destino")
                     .menuAnchor()
                     .fillMaxWidth()
             )
@@ -111,7 +113,7 @@ fun EditarViajeScreen(
             onValueChange = { peajes = it; errorMensaje = null },
             label = { Text("Gasto en Peajes ($)") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.testTag("edicion_peajes").fillMaxWidth()
         )
 
         errorMensaje?.let { msg ->
