@@ -2,22 +2,51 @@ package com.example.teqruta_b
 
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import android.content.Context
+import androidx.room.Room
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.text.AnnotatedString
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.teqruta_b.data.local.AppDatabase
+import com.example.teqruta_b.data.repository.RoomViajeRepository
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.rules.TestRule
 import org.junit.runner.RunWith
+import org.junit.runners.model.Statement
+import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class FlujoViajeTest {
-    @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
+
+    private val baseAislada = TestRule { base, _ ->
+        object : Statement() {
+            override fun evaluate() {
+                val contexto = ApplicationProvider.getApplicationContext<Context>()
+                val nombre = "flujo-${UUID.randomUUID()}.db"
+                val db = Room.databaseBuilder(contexto, AppDatabase::class.java, nombre).build()
+                MainActivity.repositorioPruebas = RoomViajeRepository(db)
+                try {
+                    base.evaluate()
+                } finally {
+                    MainActivity.repositorioPruebas = null
+                    db.close()
+                    contexto.deleteDatabase(nombre)
+                }
+            }
+        }
+    }
+
+    @get:Rule
+    val reglas: RuleChain = RuleChain.outerRule(baseAislada).around(compose)
 
     @Test
     fun validaCamposDeInicioYPermiteLimpiarFormulario() {
@@ -89,6 +118,8 @@ class FlujoViajeTest {
         comprobarTextoDesplazable("Peajes: \$3500")
         comprobarTextoDesplazable("Costo Total: \$7250")
         pestana("Historial").performClick()
+        esperarTexto("Historial de Viajes (1)")
+        esperarTexto("Destino: Clínica Biobío")
         compose.onNodeWithText("Historial de Viajes (1)").assertIsDisplayed()
         compose.onNode(hasClickAction() and hasText("Destino: Clínica Biobío")).assertIsDisplayed()
     }
@@ -142,6 +173,7 @@ class FlujoViajeTest {
         comprobarTextoDesplazable("Técnico: Luis Soto")
 
         pestana("Historial").performClick()
+        esperarTexto("Historial de Viajes (1)")
         compose.onNodeWithText("Historial de Viajes (1)").assertIsDisplayed()
         compose.onNode(hasClickAction() and hasText("Destino: Hospital Regional")).assertIsDisplayed()
     }
@@ -161,6 +193,7 @@ class FlujoViajeTest {
             pestana("Viaje").performClick().assertIsSelected()
             comprobarTextoDesplazable("Resumen del Traslado")
             pestana("Historial").performClick().assertIsSelected()
+            esperarTexto("Historial de Viajes (2)")
             compose.onNodeWithText("Historial de Viajes (2)").assertIsDisplayed()
         }
 
@@ -203,18 +236,21 @@ class FlujoViajeTest {
     private fun iniciarViaje() {
         completarInicio()
         pulsar("Iniciar Viaje")
+        esperarTexto("Viaje en Curso")
     }
 
     private fun finalizarViaje() {
         escribir("viaje_odometro_final", "1025")
         escribir("viaje_peajes", "2000")
         pulsar("Finalizar Viaje y Calcular")
+        esperarTexto("Resumen del Traslado")
     }
 
     private fun abrirDetalle() {
         iniciarViaje()
         finalizarViaje()
         pulsar("Ver Historial")
+        esperarTexto("Historial de Viajes (1)")
         compose.onNodeWithText("Historial de Viajes (1)").assertIsDisplayed()
         compose.onNode(hasClickAction() and hasText("Destino: Hospital Regional")).performClick()
     }
@@ -340,10 +376,12 @@ class FlujoViajeTest {
     }.getOrElse { "Estado semántico no disponible: ${it.message}" }
 
     private fun escribir(etiqueta: String, valor: String) {
+        esperarNodo(hasTestTag(etiqueta) and isEnabled())
         campo(etiqueta).performScrollTo().performTextReplacement(valor)
     }
 
     private fun comprobarValor(etiqueta: String, valor: String) {
+        esperarNodo(hasTestTag(etiqueta))
         campo(etiqueta).performScrollTo().assert(
             SemanticsMatcher.expectValue(
                 SemanticsProperties.EditableText,
@@ -353,16 +391,28 @@ class FlujoViajeTest {
     }
 
     private fun seleccionarDestino(etiqueta: String, destino: String) {
+        esperarNodo(hasTestTag(etiqueta) and isEnabled())
         campo(etiqueta).performScrollTo().performClick()
         compose.onNode(hasClickAction() and hasText(destino)).performClick()
     }
 
     private fun pulsar(texto: String) {
-        compose.onNode(hasClickAction() and hasText(texto)).performScrollTo().performClick()
+        val selector = hasClickAction() and hasText(texto)
+        esperarNodo(selector and isEnabled())
+        compose.onNode(selector).performScrollTo().performClick()
     }
 
     private fun comprobarTextoDesplazable(texto: String) {
+        esperarTexto(texto)
         compose.onNodeWithText(texto).performScrollTo().assertIsDisplayed()
+    }
+
+    private fun esperarTexto(texto: String) = esperarNodo(hasText(texto))
+
+    private fun esperarNodo(selector: SemanticsMatcher) {
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodes(selector).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     private fun comprobarError(texto: String) {

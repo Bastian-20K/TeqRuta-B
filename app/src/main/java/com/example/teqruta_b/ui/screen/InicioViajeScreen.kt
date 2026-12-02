@@ -6,10 +6,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,11 +31,25 @@ fun InicioViajeScreen(
     val estado by viewModel.estado.collectAsState()
 
     var menuExpandido by remember { mutableStateOf(false) }
+    var esperaInicio by rememberSaveable { mutableStateOf(false) }
     val clinicas = listOf("Hospital Regional", "Sanatorio Alemán", "Clínica Biobío", "Hospital Las Higueras", "Clínica Andes Salud")
 
-    val estaEditable = estado.estadoViaje == EstadoViaje.NO_INICIADO && !estado.isLoading
+    val estaEditable = estado.estadoViaje == EstadoViaje.NO_INICIADO &&
+        !estado.isLoading && !estado.isRestoring
     val tieneViajeActivo = estado.estadoViaje == EstadoViaje.EN_CURSO
     val tieneViajeFinalizado = estado.estadoViaje == EstadoViaje.FINALIZADO
+
+    LaunchedEffect(esperaInicio, estado.isLoading, estado.estadoViaje) {
+        val resultado = viewModel.estado.value
+        if (esperaInicio && !resultado.isLoading) {
+            esperaInicio = false
+            if (resultado.estadoViaje == EstadoViaje.EN_CURSO &&
+                navController.currentDestination?.route == "inicio"
+            ) {
+                navController.navigate("viaje")
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -46,6 +62,19 @@ fun InicioViajeScreen(
             text = "TeqRuta - Iniciar Traslado",
             style = MaterialTheme.typography.headlineMedium
         )
+
+        estado.errorPersistencia?.let {
+            Text(text = it, color = MaterialTheme.colorScheme.error)
+        }
+        if (estado.isRestoring) {
+            if (estado.errorPersistencia == null) {
+                CircularProgressIndicator()
+            } else {
+                OutlinedButton(onClick = viewModel::recuperarViajeActivo) {
+                    Text("Reintentar")
+                }
+            }
+        }
 
         // Banner de viaje en curso
         if (tieneViajeActivo) {
@@ -246,9 +275,7 @@ fun InicioViajeScreen(
 
             Button(
                 onClick = {
-                    if (viewModel.validarInicioViaje()) {
-                        navController.navigate("viaje")
-                    }
+                    if (viewModel.validarInicioViaje()) esperaInicio = true
                 },
                 enabled = estaEditable,
                 modifier = Modifier.weight(1f)

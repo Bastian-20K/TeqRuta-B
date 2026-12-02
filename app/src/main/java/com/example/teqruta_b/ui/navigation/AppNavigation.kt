@@ -1,11 +1,12 @@
 package com.example.teqruta_b.ui.navigation
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.*
@@ -19,7 +20,7 @@ import com.example.teqruta_b.viewmodel.ViajeViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppNavigation(
-    viajeViewModel: ViajeViewModel = viewModel()
+    viajeViewModel: ViajeViewModel
 ) {
     val navController = rememberNavController()
     val estado by viajeViewModel.estado.collectAsState()
@@ -45,23 +46,31 @@ fun AppNavigation(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(tituloTopBar) },
-                navigationIcon = {
-                    if (esPantallaDetalleOEditar) {
-                        IconButton(onClick = { navController.popBackStack() }) {
-                            Icon(
-                                imageVector = IconoVolver,
-                                contentDescription = "Volver"
-                            )
+            Column {
+                TopAppBar(
+                    title = { Text(tituloTopBar) },
+                    navigationIcon = {
+                        if (esPantallaDetalleOEditar) {
+                            IconButton(
+                                enabled = !estado.isLoading,
+                                onClick = { navController.popBackStack() }
+                            ) {
+                                Icon(
+                                    imageVector = IconoVolver,
+                                    contentDescription = "Volver"
+                                )
+                            }
                         }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
                 )
-            )
+                if (estado.isLoading) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+            }
         },
         bottomBar = {
             NavigationBar {
@@ -106,9 +115,23 @@ fun AppNavigation(
             }
 
             composable("viaje") {
+                if (estado.isRestoring) {
+                    Text(
+                        estado.errorPersistencia ?: "Recuperando el viaje guardado…",
+                        modifier = Modifier.padding(16.dp)
+                    )
+                    return@composable
+                }
                 when (estado.estadoViaje) {
                     EstadoViaje.EN_CURSO -> ViajeEnCursoScreen(viewModel = viajeViewModel)
-                    EstadoViaje.FINALIZADO -> ResumenViajeScreen(navController = navController, viewModel = viajeViewModel)
+                    EstadoViaje.FINALIZADO -> Column {
+                        Text(
+                            "Costo provisional",
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                        ResumenViajeScreen(navController = navController, viewModel = viajeViewModel)
+                    }
                     EstadoViaje.NO_INICIADO -> {
                         Surface(modifier = Modifier.padding(16.dp)) {
                             Card(

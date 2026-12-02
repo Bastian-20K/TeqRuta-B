@@ -82,6 +82,10 @@ fun ViajeEnCursoScreen(
             modifier = Modifier.testTag("viaje_peajes").fillMaxWidth()
         )
 
+        estado.errorPersistencia?.let {
+            Text(text = it, color = MaterialTheme.colorScheme.error)
+        }
+
         Button(
             onClick = { viewModel.finalizarViaje() },
             enabled = puedeFinalizar,

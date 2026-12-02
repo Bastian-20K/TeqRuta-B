@@ -21,7 +21,32 @@ fun EditarViajeScreen(
     navController: NavController,
     viewModel: ViajeViewModel
 ) {
-    val viaje = viewModel.obtenerViajePorId(viajeId)
+    val consulta by remember(viewModel, viajeId) { viewModel.observarViaje(viajeId) }
+        .collectAsState(initial = null)
+    val estado by viewModel.estado.collectAsState()
+    val edicionGuardada by viewModel.edicionGuardada.collectAsState()
+    var esperaEdicion by rememberSaveable(viajeId) { mutableStateOf(false) }
+    val viaje = consulta?.getOrNull()
+
+    LaunchedEffect(esperaEdicion, estado.isLoading, edicionGuardada) {
+        if (esperaEdicion && !viewModel.estado.value.isLoading) {
+            esperaEdicion = false
+            if (viewModel.edicionGuardada.value == viajeId) {
+                viewModel.consumirEdicionGuardada(viajeId)
+                val entrada = navController.currentBackStackEntry
+                if (entrada?.destination?.route == "editar/{viajeId}" &&
+                    entrada.arguments?.getString("viajeId") == viajeId
+                ) {
+                    navController.popBackStack()
+                }
+            }
+        }
+    }
+
+    if (consulta == null) {
+        CircularProgressIndicator(modifier = Modifier.padding(16.dp))
+        return
+    }
 
     if (viaje == null) {
         Column(
@@ -31,7 +56,10 @@ fun EditarViajeScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text("Error", style = MaterialTheme.typography.headlineMedium)
-            Text("El viaje a editar no se encuentra registrado.")
+            Text(
+                if (consulta?.isFailure == true) "No se pudo leer el viaje guardado."
+                else "El viaje a editar no se encuentra registrado."
+            )
             Button(onClick = { navController.popBackStack() }) {
                 Text("Volver")
             }
@@ -42,7 +70,6 @@ fun EditarViajeScreen(
     var origen by rememberSaveable(viajeId) { mutableStateOf(viaje.origen) }
     var destino by rememberSaveable(viajeId) { mutableStateOf(viaje.destino) }
     var peajes by rememberSaveable(viajeId) { mutableStateOf(viaje.peajes) }
-    var errorMensaje by remember { mutableStateOf<String?>(null) }
     var menuExpandido by remember { mutableStateOf(false) }
 
     val clinicas = listOf("Hospital Regional", "Sanatorio Alemán", "Clínica Biobío", "Hospital Las Higueras", "Clínica Andes Salud")
@@ -72,19 +99,21 @@ fun EditarViajeScreen(
 
         OutlinedTextField(
             value = origen,
-            onValueChange = { origen = it; errorMensaje = null },
+            onValueChange = { origen = it; viewModel.limpiarErrorPersistencia() },
+            enabled = !estado.isLoading,
             label = { Text("Lugar de Origen") },
             modifier = Modifier.testTag("edicion_origen").fillMaxWidth()
         )
 
         ExposedDropdownMenuBox(
-            expanded = menuExpandido,
-            onExpandedChange = { menuExpandido = !menuExpandido }
+            expanded = menuExpandido && !estado.isLoading,
+            onExpandedChange = { if (!estado.isLoading) menuExpandido = !menuExpandido }
         ) {
             OutlinedTextField(
                 value = destino,
                 onValueChange = {},
                 readOnly = true,
+                enabled = !estado.isLoading,
                 label = { Text("Clínica u Hospital Destino") },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = menuExpandido) },
                 modifier = Modifier.testTag("edicion_destino")
@@ -92,7 +121,7 @@ fun EditarViajeScreen(
                     .fillMaxWidth()
             )
             ExposedDropdownMenu(
-                expanded = menuExpandido,
+                expanded = menuExpandido && !estado.isLoading,
                 onDismissRequest = { menuExpandido = false }
             ) {
                 clinicas.forEach { seleccion ->
@@ -101,7 +130,7 @@ fun EditarViajeScreen(
                         onClick = {
                             destino = seleccion
                             menuExpandido = false
-                            errorMensaje = null
+                            viewModel.limpiarErrorPersistencia()
                         }
                     )
                 }
@@ -110,13 +139,14 @@ fun EditarViajeScreen(
 
         OutlinedTextField(
             value = peajes,
-            onValueChange = { peajes = it; errorMensaje = null },
+            onValueChange = { peajes = it; viewModel.limpiarErrorPersistencia() },
+            enabled = !estado.isLoading,
             label = { Text("Gasto en Peajes ($)") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.testTag("edicion_peajes").fillMaxWidth()
         )
 
-        errorMensaje?.let { msg ->
+        estado.errorPersistencia?.let { msg ->
             Text(
                 text = msg,
                 color = MaterialTheme.colorScheme.error,
@@ -130,6 +160,7 @@ fun EditarViajeScreen(
         ) {
             OutlinedButton(
                 onClick = { navController.popBackStack() },
+                enabled = !estado.isLoading,
                 modifier = Modifier.weight(1f)
             ) {
                 Text("Cancelar")
@@ -137,13 +168,11 @@ fun EditarViajeScreen(
 
             Button(
                 onClick = {
-                    val resultadoError = viewModel.actualizarViajeHistorial(viajeId, origen, destino, peajes)
-                    if (resultadoError == null) {
-                        navController.popBackStack()
-                    } else {
-                        errorMensaje = resultadoError
+                    if (viewModel.actualizarViajeHistorial(viajeId, origen, destino, peajes)) {
+                        esperaEdicion = true
                     }
                 },
+                enabled = !estado.isLoading && !estado.isRestoring,
                 modifier = Modifier.weight(1f)
             ) {
                 Text("Guardar Cambios")

@@ -1,6 +1,20 @@
 package com.example.teqruta_b.viewmodel
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.teqruta_b.data.local.entity.EstadoViajeLocal
+import com.example.teqruta_b.data.local.entity.ViajeEntity
+import com.example.teqruta_b.data.repository.OperacionViajeException
+import com.example.teqruta_b.data.repository.ViajeRepository
+import com.example.teqruta_b.data.repository.costoProvisional
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import com.example.teqruta_b.model.EstadoViaje
 import com.example.teqruta_b.model.ViajeErrores
 import com.example.teqruta_b.model.ViajeUIState
@@ -13,16 +27,41 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
-class ViajeViewModel : ViewModel() {
+class ViajeViewModel(private val repository: ViajeRepository) : ViewModel() {
 
-    private val _estado = MutableStateFlow(ViajeUIState())
+    private val _estado = MutableStateFlow(ViajeUIState(isRestoring = true))
     val estado: StateFlow<ViajeUIState> = _estado.asStateFlow()
 
-    private val _historial = MutableStateFlow<List<ViajeUIState>>(emptyList())
-    val historial: StateFlow<List<ViajeUIState>> = _historial.asStateFlow()
+    val historial: StateFlow<List<ViajeUIState>> = repository.historial
+        .map { viajes -> viajes.map { it.toUiState() } }
+        .catch { mostrarError("No se pudo leer el historial de viajes") }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    private val _edicionGuardada = MutableStateFlow<String?>(null)
+    val edicionGuardada = _edicionGuardada.asStateFlow()
+    private var recuperacion: Job? = null
+
+    init {
+        recuperarViajeActivo()
+    }
+
+    fun recuperarViajeActivo() {
+        if (!_estado.value.isRestoring || recuperacion?.isActive == true) return
+        _estado.update { it.copy(errorPersistencia = null) }
+        recuperacion = viewModelScope.launch {
+            try {
+                val activo = repository.activo.first()
+                _estado.value = activo?.toUiState() ?: ViajeUIState()
+            } catch (cancelacion: CancellationException) {
+                throw cancelacion
+            } catch (_: Exception) {
+                mostrarError("No se pudo recuperar el viaje activo. Intenta nuevamente.")
+            }
+        }
+    }
 
     fun onTecnicoChange(nuevoTecnico: String) {
-        if (_estado.value.estadoViaje != EstadoViaje.NO_INICIADO) return
+        if (_estado.value.estadoViaje != EstadoViaje.NO_INICIADO || _estado.value.isLoading || _estado.value.isRestoring) return
         _estado.update {
             it.copy(
                 tecnico = nuevoTecnico,
@@ -32,7 +71,7 @@ class ViajeViewModel : ViewModel() {
     }
 
     fun onMatriculaChange(nuevaMatricula: String) {
-        if (_estado.value.estadoViaje != EstadoViaje.NO_INICIADO) return
+        if (_estado.value.estadoViaje != EstadoViaje.NO_INICIADO || _estado.value.isLoading || _estado.value.isRestoring) return
         _estado.update {
             it.copy(
                 matricula = nuevaMatricula,
@@ -42,7 +81,7 @@ class ViajeViewModel : ViewModel() {
     }
 
     fun onOrigenChange(nuevoOrigen: String) {
-        if (_estado.value.estadoViaje != EstadoViaje.NO_INICIADO) return
+        if (_estado.value.estadoViaje != EstadoViaje.NO_INICIADO || _estado.value.isLoading || _estado.value.isRestoring) return
         _estado.update {
             it.copy(
                 origen = nuevoOrigen,
@@ -52,7 +91,7 @@ class ViajeViewModel : ViewModel() {
     }
 
     fun onDestinoChange(nuevoDestino: String) {
-        if (_estado.value.estadoViaje != EstadoViaje.NO_INICIADO) return
+        if (_estado.value.estadoViaje != EstadoViaje.NO_INICIADO || _estado.value.isLoading || _estado.value.isRestoring) return
         _estado.update {
             it.copy(
                 destino = nuevoDestino,
@@ -62,7 +101,7 @@ class ViajeViewModel : ViewModel() {
     }
 
     fun onOdometroInicioChange(nuevoOdometro: String) {
-        if (_estado.value.estadoViaje != EstadoViaje.NO_INICIADO) return
+        if (_estado.value.estadoViaje != EstadoViaje.NO_INICIADO || _estado.value.isLoading || _estado.value.isRestoring) return
         _estado.update {
             it.copy(
                 odometroInicio = nuevoOdometro,
@@ -72,7 +111,7 @@ class ViajeViewModel : ViewModel() {
     }
 
     fun onOdometroFinChange(nuevoOdometro: String) {
-        if (_estado.value.estadoViaje == EstadoViaje.FINALIZADO) return
+        if (_estado.value.estadoViaje != EstadoViaje.EN_CURSO || _estado.value.isLoading) return
         _estado.update {
             it.copy(
                 odometroFin = nuevoOdometro,
@@ -82,12 +121,12 @@ class ViajeViewModel : ViewModel() {
     }
 
     fun onVehiculoChange(nuevoVehiculo: String) {
-        if (_estado.value.estadoViaje != EstadoViaje.NO_INICIADO) return
+        if (_estado.value.estadoViaje != EstadoViaje.NO_INICIADO || _estado.value.isLoading || _estado.value.isRestoring) return
         _estado.update { it.copy(vehiculo = nuevoVehiculo) }
     }
 
     fun onPeajesChange(nuevosPeajes: String) {
-        if (_estado.value.estadoViaje == EstadoViaje.FINALIZADO) return
+        if (_estado.value.estadoViaje != EstadoViaje.EN_CURSO || _estado.value.isLoading) return
         _estado.update {
             it.copy(
                 peajes = nuevosPeajes,
@@ -97,7 +136,7 @@ class ViajeViewModel : ViewModel() {
     }
 
     fun limpiarFormulario() {
-        if (_estado.value.estadoViaje != EstadoViaje.NO_INICIADO) return
+        if (_estado.value.estadoViaje != EstadoViaje.NO_INICIADO || _estado.value.isLoading || _estado.value.isRestoring) return
         _estado.update {
             ViajeUIState(
                 estadoViaje = EstadoViaje.NO_INICIADO,
@@ -109,7 +148,7 @@ class ViajeViewModel : ViewModel() {
     fun validarInicioViaje(): Boolean {
         val estadoActual = _estado.value
 
-        if (estadoActual.estadoViaje != EstadoViaje.NO_INICIADO || estadoActual.isLoading) {
+        if (estadoActual.estadoViaje != EstadoViaje.NO_INICIADO || estadoActual.isLoading || estadoActual.isRestoring) {
             return false
         }
 
@@ -161,15 +200,18 @@ class ViajeViewModel : ViewModel() {
             return false
         }
 
-        val nuevoId = UUID.randomUUID().toString()
-        val horaActual = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
-        _estado.update {
-            it.copy(
-                id = nuevoId,
-                horaInicio = horaActual,
-                estadoViaje = EstadoViaje.EN_CURSO,
-                errores = ViajeErrores()
-            )
+        val viaje = ViajeEntity(
+            id = UUID.randomUUID().toString(),
+            tecnico = estadoActual.tecnico,
+            matricula = estadoActual.matricula,
+            vehiculo = estadoActual.vehiculo,
+            origen = estadoActual.origen,
+            destino = estadoActual.destino,
+            odometroInicio = checkNotNull(odoInicioVal),
+            inicioUtc = System.currentTimeMillis()
+        )
+        guardar("No se pudo iniciar el viaje") {
+            _estado.value = repository.iniciar(viaje).toUiState().copy(isLoading = true)
         }
         return true
     }
@@ -198,12 +240,12 @@ class ViajeViewModel : ViewModel() {
         }
 
         val peajesTrimmed = estadoActual.peajes.trim()
-        val peajesVal = if (peajesTrimmed.isEmpty()) 0 else peajesTrimmed.toIntOrNull()
+        val peajes = peajesTrimmed.toIntOrNull()
 
         if (peajesTrimmed.isNotEmpty()) {
-            if (peajesVal == null) {
+            if (peajes == null) {
                 errorPeajes = "El monto de peajes debe ser un entero válido"
-            } else if (peajesVal < 0) {
+            } else if (peajes < 0) {
                 errorPeajes = "El monto de peajes no puede ser negativo"
             }
         }
@@ -222,62 +264,34 @@ class ViajeViewModel : ViewModel() {
             return
         }
 
-        val fin = odoFinVal!!
-        val costoPeajes = peajesVal ?: 0
-        val distanciaLong = fin.toLong() - odoInicioVal.toLong()
-
-        if (distanciaLong > Int.MAX_VALUE) {
-            _estado.update {
-                it.copy(
-                    errores = it.errores.copy(odometroFin = "La distancia calculada excede el límite permitido")
-                )
-            }
+        val fin = checkNotNull(odoFinVal)
+        try {
+            costoProvisional(estadoActual.vehiculo, fin - odoInicioVal, peajes)
+        } catch (error: OperacionViajeException) {
+            _estado.update { it.copy(errores = it.errores.copy(peajes = error.message)) }
             return
         }
 
-        val distancia = distanciaLong.toInt()
-        val tarifaPorKm = if (estadoActual.vehiculo == "Particular") 300 else 150
-        val costoKmLong = distanciaLong * tarifaPorKm
-        val costoTotalLong = costoKmLong + costoPeajes.toLong()
-
-        if (costoTotalLong > Int.MAX_VALUE) {
-            _estado.update {
-                it.copy(
-                    errores = it.errores.copy(peajes = "El costo total calculado excede el límite permitido")
-                )
-            }
-            return
-        }
-
-        val costoTotal = costoTotalLong.toInt()
-        val horaActual = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
-
-        val estadoFinalizado = estadoActual.copy(
-            distanciaRecorrida = distancia,
-            costoTotal = costoTotal,
-            horaFin = horaActual,
-            estadoViaje = EstadoViaje.FINALIZADO,
-            errores = ViajeErrores()
-        )
-
-        _estado.value = estadoFinalizado
-
-        _historial.update { historialActual ->
-            historialActual + estadoFinalizado
+        guardar("No se pudo finalizar el viaje") {
+            _estado.value = repository.finalizar(estadoActual.id, fin, peajes)
+                .toUiState().copy(isLoading = true)
         }
     }
 
     fun iniciarNuevoViaje() {
         val estadoActual = _estado.value
-        if (estadoActual.estadoViaje == EstadoViaje.EN_CURSO) {
+        if (estadoActual.estadoViaje == EstadoViaje.EN_CURSO || estadoActual.isLoading || estadoActual.isRestoring) {
             return
         }
         _estado.value = ViajeUIState(estadoViaje = EstadoViaje.NO_INICIADO)
     }
 
-    fun obtenerViajePorId(id: String): ViajeUIState? {
-        if (id.isEmpty()) return null
-        return _historial.value.find { it.id == id } ?: if (_estado.value.id == id) _estado.value else null
+    fun observarViaje(id: String) = repository.observar(id)
+        .map { Result.success(it?.toUiState()) }
+        .catch { emit(Result.failure(it)) }
+
+    fun consumirEdicionGuardada(id: String) {
+        _edicionGuardada.compareAndSet(id, null)
     }
 
     fun actualizarViajeHistorial(
@@ -285,59 +299,87 @@ class ViajeViewModel : ViewModel() {
         nuevoOrigen: String,
         nuevoDestino: String,
         nuevosPeajes: String
-    ): String? {
-        if (id.isEmpty()) return "Identificador de viaje inválido"
+    ): Boolean {
+        if (_estado.value.isLoading || _estado.value.isRestoring) return false
 
-        val viajeOriginal = _historial.value.find {
-            it.id == id && it.estadoViaje == EstadoViaje.FINALIZADO
-        } ?: return "El viaje seleccionado no existe en el registro"
-
-        val origenTrimmed = nuevoOrigen.trim()
-        val destinoTrimmed = nuevoDestino.trim()
-        val peajesTrimmed = nuevosPeajes.trim()
-
-        if (origenTrimmed.isEmpty()) return "El punto de origen no puede estar vacío"
-        if (destinoTrimmed.isEmpty()) return "El punto de destino no puede estar vacío"
-
-        val peajesVal = if (peajesTrimmed.isEmpty()) 0 else peajesTrimmed.toIntOrNull()
-        if (peajesTrimmed.isNotEmpty()) {
-            if (peajesVal == null) return "El valor de peajes debe ser un número entero válido"
-            if (peajesVal < 0) return "El valor de peajes no puede ser negativo"
+        val origen = nuevoOrigen.trim()
+        val destino = nuevoDestino.trim()
+        val textoPeajes = nuevosPeajes.trim()
+        val peajes = textoPeajes.toIntOrNull()
+        val error = when {
+            id.isEmpty() -> "Identificador de viaje inválido"
+            origen.isEmpty() -> "El punto de origen no puede estar vacío"
+            destino.isEmpty() -> "El punto de destino no puede estar vacío"
+            textoPeajes.isNotEmpty() && peajes == null -> "El valor de peajes debe ser un número entero válido"
+            peajes != null && peajes < 0 -> "El valor de peajes no puede ser negativo"
+            else -> null
+        }
+        if (error != null) {
+            mostrarError(error)
+            return false
         }
 
-        val costoPeajes = peajesVal ?: 0
-        val distancia = viajeOriginal.distanciaRecorrida ?: 0
-        val tarifaPorKm = if (viajeOriginal.vehiculo == "Particular") 300 else 150
-        val costoKmLong = distancia.toLong() * tarifaPorKm
-        val costoTotalLong = costoKmLong + costoPeajes.toLong()
-
-        if (costoTotalLong > Int.MAX_VALUE) {
-            return "El costo total recalculado excede el límite permitido"
+        _edicionGuardada.value = null
+        guardar("No se pudo guardar la edición") {
+            val editado = repository.editar(id, origen, destino, peajes).toUiState()
+            _estado.update { actual ->
+                if (actual.id == id && actual.estadoViaje == EstadoViaje.FINALIZADO) {
+                    editado.copy(isLoading = true)
+                } else {
+                    actual
+                }
+            }
+            _edicionGuardada.value = id
         }
+        return true
+    }
 
-        val nuevoCostoTotal = costoTotalLong.toInt()
+    fun limpiarErrorPersistencia() {
+        _estado.update { it.copy(errorPersistencia = null) }
+    }
 
-        val viajeEditado = viajeOriginal.copy(
-            origen = origenTrimmed,
-            destino = destinoTrimmed,
-            peajes = peajesTrimmed,
-            costoTotal = nuevoCostoTotal
+    private fun mostrarError(mensaje: String) {
+        _estado.update { it.copy(errorPersistencia = mensaje) }
+    }
+
+    private fun guardar(mensajeError: String, escritura: suspend () -> Unit) {
+        // Se activa antes de lanzar la corrutina para que dos pulsaciones no encolen dos escrituras.
+        _estado.update { it.copy(isLoading = true, errorPersistencia = null) }
+        viewModelScope.launch {
+            try {
+                escritura()
+            } catch (cancelacion: CancellationException) {
+                throw cancelacion
+            } catch (error: OperacionViajeException) {
+                mostrarError(error.message ?: mensajeError)
+            } catch (_: Exception) {
+                mostrarError("$mensajeError. Intenta nuevamente.")
+            } finally {
+                _estado.update { it.copy(isLoading = false) }
+            }
+        }
+    }
+
+    private fun ViajeEntity.toUiState(): ViajeUIState {
+        val formato = SimpleDateFormat("HH:mm", Locale.getDefault())
+        return ViajeUIState(
+            id = id,
+            tecnico = tecnico,
+            matricula = matricula,
+            vehiculo = vehiculo,
+            origen = origen,
+            destino = destino,
+            odometroInicio = odometroInicio.toString(),
+            odometroFin = odometroFin?.toString().orEmpty(),
+            peajes = peajes?.toString().orEmpty(),
+            distanciaRecorrida = distancia,
+            costoTotal = costoProvisional,
+            horaInicio = formato.format(Date(inicioUtc)),
+            horaFin = finUtc?.let { formato.format(Date(it)) }.orEmpty(),
+            estadoViaje = when (estado) {
+                EstadoViajeLocal.EN_CURSO -> EstadoViaje.EN_CURSO
+                EstadoViajeLocal.FINALIZADO -> EstadoViaje.FINALIZADO
+            }
         )
-
-        _historial.update { lista ->
-            lista.map { item ->
-                if (item.id == id) viajeEditado else item
-            }
-        }
-
-        _estado.update { actual ->
-            if (actual.id == id && actual.estadoViaje == EstadoViaje.FINALIZADO) {
-                viajeEditado
-            } else {
-                actual
-            }
-        }
-
-        return null
     }
 }

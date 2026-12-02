@@ -5,6 +5,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -16,7 +19,9 @@ fun DetalleViajeScreen(
     navController: NavController,
     viewModel: ViajeViewModel
 ) {
-    val viaje = viewModel.obtenerViajePorId(viajeId)
+    val consulta by remember(viewModel, viajeId) { viewModel.observarViaje(viajeId) }
+        .collectAsState(initial = null)
+    val viaje = consulta?.getOrNull()
 
     Column(
         modifier = Modifier
@@ -30,13 +35,19 @@ fun DetalleViajeScreen(
             style = MaterialTheme.typography.headlineMedium
         )
 
-        if (viaje == null) {
+        if (consulta == null) {
+            CircularProgressIndicator()
+        } else if (viaje == null) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
             ) {
                 Text(
-                    text = "El viaje solicitado no existe o no fue encontrado.",
+                    text = if (consulta?.isFailure == true) {
+                        "No se pudo leer el viaje guardado."
+                    } else {
+                        "El viaje solicitado no existe o no fue encontrado."
+                    },
                     modifier = Modifier.padding(16.dp),
                     color = MaterialTheme.colorScheme.onErrorContainer
                 )
@@ -70,6 +81,7 @@ fun DetalleViajeScreen(
                     Text(text = "Distancia Recorrida: ${viaje.distanciaRecorrida} Kms", style = MaterialTheme.typography.bodyLarge)
                     Text(text = "Peajes: $${if (viaje.peajes.isBlank()) "0" else viaje.peajes}", style = MaterialTheme.typography.bodyLarge)
                     Text(text = "Costo Total: $${viaje.costoTotal}", style = MaterialTheme.typography.headlineSmall)
+                    Text("Costo provisional", style = MaterialTheme.typography.labelMedium)
                 }
             }
 

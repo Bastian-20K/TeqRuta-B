@@ -1,0 +1,138 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "7eacb6cdaeb2f28b4b4a36f2aa1406dc",
+    "entities": [
+      {
+        "tableName": "viajes",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `tecnico` TEXT NOT NULL, `matricula` TEXT NOT NULL, `vehiculo` TEXT NOT NULL, `origen` TEXT NOT NULL, `destino` TEXT NOT NULL, `odometroInicio` INTEGER NOT NULL, `inicioUtc` INTEGER NOT NULL, `modificadoUtc` INTEGER NOT NULL, `odometroFin` INTEGER, `distancia` INTEGER, `peajes` INTEGER, `costoProvisional` INTEGER, `finUtc` INTEGER, `estado` TEXT NOT NULL, `sincronizacion` TEXT NOT NULL, `revisionLocal` INTEGER NOT NULL, `indicadorActivo` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tecnico",
+            "columnName": "tecnico",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "matricula",
+            "columnName": "matricula",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "vehiculo",
+            "columnName": "vehiculo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "origen",
+            "columnName": "origen",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "destino",
+            "columnName": "destino",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "odometroInicio",
+            "columnName": "odometroInicio",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "inicioUtc",
+            "columnName": "inicioUtc",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "modificadoUtc",
+            "columnName": "modificadoUtc",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "odometroFin",
+            "columnName": "odometroFin",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "distancia",
+            "columnName": "distancia",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "peajes",
+            "columnName": "peajes",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "costoProvisional",
+            "columnName": "costoProvisional",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "finUtc",
+            "columnName": "finUtc",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "estado",
+            "columnName": "estado",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sincronizacion",
+            "columnName": "sincronizacion",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "revisionLocal",
+            "columnName": "revisionLocal",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "indicadorActivo",
+            "columnName": "indicadorActivo",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_viajes_indicadorActivo",
+            "unique": true,
+            "columnNames": [
+              "indicadorActivo"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_viajes_indicadorActivo` ON `${TABLE_NAME}` (`indicadorActivo`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '7eacb6cdaeb2f28b4b4a36f2aa1406dc')"
+    ]
+  }
+}

@@ -24,5 +24,7 @@ data class ViajeUIState(
     val costoTotal: Int? = null,
     val estadoViaje: EstadoViaje = EstadoViaje.NO_INICIADO,
     val isLoading: Boolean = false,
+    val isRestoring: Boolean = false,
+    val errorPersistencia: String? = null,
     val errores: ViajeErrores = ViajeErrores()
 )
