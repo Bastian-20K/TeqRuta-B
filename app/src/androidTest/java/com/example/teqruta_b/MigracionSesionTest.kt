@@ -36,8 +36,8 @@ class MigracionSesionTest {
                 """.trimIndent(), arrayOf(id))
             }
             Room.databaseBuilder(contexto, AppDatabase::class.java, nombre)
-                .addMigrations(AppDatabase.MIGRACION_1_2).build().usar { db ->
-                    assertEquals(2, db.openHelper.writableDatabase.version)
+                .addMigrations(AppDatabase.MIGRACION_1_2, AppDatabase.MIGRACION_2_3).build().usar { db ->
+                    assertEquals(3, db.openHelper.writableDatabase.version)
                     val sinCuenta = RoomViajeRepository(db)
                     val esperado = ViajeEntity(
                         id = id,

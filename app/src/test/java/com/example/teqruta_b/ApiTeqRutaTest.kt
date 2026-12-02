@@ -7,6 +7,9 @@ import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.SocketPolicy
+import okhttp3.MultipartBody
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.IOException
@@ -97,6 +100,32 @@ class ApiTeqRutaTest {
         assertTrue(runCatching { crearApi("http://otros.invalid/", true) { null } }.isFailure)
         assertNotNull(crearApi("http://10.0.2.2:8080/", true) { null })
         assertNotNull(crearApi("https://teqruta.invalid/", false) { null })
+    }
+
+    @Test
+    fun boletaUsaMultipartBearerYRevisionIndependiente() = runTest {
+        MockWebServer().use { servidor ->
+            servidor.enqueue(MockResponse().setResponseCode(204).addHeader("X-Revision-Local", "3"))
+            val credencial = Credencial("prueba:1", "token-simulado", Long.MAX_VALUE)
+            val api = construirApi(servidor.url("/")) { if (it === credencial) it.token else null }
+            val foto = "imagen".toByteArray().toRequestBody("image/jpeg".toMediaType())
+            val respuesta = api.subirBoleta(
+                "id-de-prueba",
+                MultipartBody.Part.createFormData("foto", "boleta.jpg", foto),
+                "3".toRequestBody("text/plain".toMediaType()),
+                credencial
+            )
+            assertEquals(204, respuesta.code())
+            assertEquals("3", respuesta.headers()["X-Revision-Local"])
+            val solicitud = servidor.takeRequest()
+            assertEquals("PUT", solicitud.method)
+            assertEquals("/api/viajes/id-de-prueba/boleta", solicitud.path)
+            assertEquals("Bearer token-simulado", solicitud.getHeader("Authorization"))
+            val multipart = solicitud.body.readUtf8()
+            assertTrue(multipart.contains("name=\"foto\"; filename=\"boleta.jpg\""))
+            assertTrue(multipart.contains("name=\"revisionLocal\""))
+            assertTrue(multipart.contains("\r\n3\r\n"))
+        }
     }
 
     private fun viajeActivo() = ViajeEntity(

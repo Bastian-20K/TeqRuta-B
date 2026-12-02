@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
@@ -20,12 +21,15 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.teqruta_b.data.local.AppDatabase
 import com.example.teqruta_b.data.remoto.IntegracionTeqRuta
 import com.example.teqruta_b.data.repository.RoomViajeRepository
+import com.example.teqruta_b.data.repository.BoletaRepository
 import com.example.teqruta_b.data.repository.ViajeRepository
 import com.example.teqruta_b.ui.navigation.AppNavigation
 import com.example.teqruta_b.ui.screen.IniciarSesionScreen
 import com.example.teqruta_b.ui.theme.TeqRutaBTheme
 import com.example.teqruta_b.viewmodel.ViajeViewModel
+import com.example.teqruta_b.viewmodel.BoletaViewModel
 import kotlinx.coroutines.delay
+import java.io.File
 
 class MainActivity : ComponentActivity() {
     companion object {
@@ -55,6 +59,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun TeqRutaConSesion(integracion: IntegracionTeqRuta) {
+    val contexto = LocalContext.current.applicationContext
     val sesion by integracion.sesion.estado.collectAsState()
     val cuenta = sesion.cuenta
     if (cuenta == null) {
@@ -76,9 +81,26 @@ private fun TeqRutaConSesion(integracion: IntegracionTeqRuta) {
                 }
             }
         }
+        val factoryBoleta = remember(cuenta.propietario) {
+            viewModelFactory {
+                initializer {
+                    BoletaViewModel(BoletaRepository(
+                        integracion.db,
+                        cuenta.propietario,
+                        File(contexto.filesDir, "boletas")
+                    ) { integracion.encolar(cuenta.propietario) }) { viajeId ->
+                        integracion.descargarBoleta(cuenta.propietario, viajeId)
+                    }
+                }
+            }
+        }
         val viajes: ViajeViewModel = viewModel(
             key = "viajes:${cuenta.propietario}:${sesion.ciclo}",
             factory = factory
+        )
+        val boletas: BoletaViewModel = viewModel(
+            key = "boletas:${cuenta.propietario}:${sesion.ciclo}",
+            factory = factoryBoleta
         )
         val venceUtc = sesion.venceUtc
         LaunchedEffect(venceUtc) {
@@ -88,7 +110,7 @@ private fun TeqRutaConSesion(integracion: IntegracionTeqRuta) {
                 integracion.sesion.comprobarVencimiento()
             }
         }
-        AppNavigation(viajes) {
+        AppNavigation(viajes, boletas) {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(

@@ -16,11 +16,13 @@ import com.example.teqruta_b.model.IconoVolver
 import com.example.teqruta_b.model.NavegacionItem
 import com.example.teqruta_b.ui.screen.*
 import com.example.teqruta_b.viewmodel.ViajeViewModel
+import com.example.teqruta_b.viewmodel.BoletaViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppNavigation(
     viajeViewModel: ViajeViewModel,
+    boletaViewModel: BoletaViewModel? = null,
     controlesSesion: @Composable () -> Unit = {}
 ) {
     val navController = rememberNavController()
@@ -177,7 +179,8 @@ fun AppNavigation(
                 DetalleViajeScreen(
                     viajeId = viajeId,
                     navController = navController,
-                    viewModel = viajeViewModel
+                    viewModel = viajeViewModel,
+                    boletaViewModel = boletaViewModel
                 )
             }
 

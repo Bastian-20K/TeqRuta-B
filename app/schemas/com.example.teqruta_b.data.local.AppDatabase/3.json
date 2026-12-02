@@ -1,0 +1,276 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 3,
+    "identityHash": "58a23289f060a3833b7230c5e77fca0e",
+    "entities": [
+      {
+        "tableName": "viajes",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `tecnico` TEXT NOT NULL, `matricula` TEXT NOT NULL, `vehiculo` TEXT NOT NULL, `origen` TEXT NOT NULL, `destino` TEXT NOT NULL, `odometroInicio` INTEGER NOT NULL, `inicioUtc` INTEGER NOT NULL, `modificadoUtc` INTEGER NOT NULL, `odometroFin` INTEGER, `distancia` INTEGER, `peajes` INTEGER, `costoProvisional` INTEGER, `finUtc` INTEGER, `estado` TEXT NOT NULL, `sincronizacion` TEXT NOT NULL, `revisionLocal` INTEGER NOT NULL, `indicadorActivo` INTEGER, `propietario` TEXT NOT NULL DEFAULT '', `versionServidor` INTEGER, `errorSincronizacion` TEXT, `codigoErrorSync` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tecnico",
+            "columnName": "tecnico",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "matricula",
+            "columnName": "matricula",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "vehiculo",
+            "columnName": "vehiculo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "origen",
+            "columnName": "origen",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "destino",
+            "columnName": "destino",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "odometroInicio",
+            "columnName": "odometroInicio",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "inicioUtc",
+            "columnName": "inicioUtc",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "modificadoUtc",
+            "columnName": "modificadoUtc",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "odometroFin",
+            "columnName": "odometroFin",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "distancia",
+            "columnName": "distancia",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "peajes",
+            "columnName": "peajes",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "costoProvisional",
+            "columnName": "costoProvisional",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "finUtc",
+            "columnName": "finUtc",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "estado",
+            "columnName": "estado",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sincronizacion",
+            "columnName": "sincronizacion",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "revisionLocal",
+            "columnName": "revisionLocal",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "indicadorActivo",
+            "columnName": "indicadorActivo",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "propietario",
+            "columnName": "propietario",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "versionServidor",
+            "columnName": "versionServidor",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "errorSincronizacion",
+            "columnName": "errorSincronizacion",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "codigoErrorSync",
+            "columnName": "codigoErrorSync",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_viajes_propietario_indicadorActivo",
+            "unique": true,
+            "columnNames": [
+              "propietario",
+              "indicadorActivo"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_viajes_propietario_indicadorActivo` ON `${TABLE_NAME}` (`propietario`, `indicadorActivo`)"
+          }
+        ]
+      },
+      {
+        "tableName": "boletas",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`viajeId` TEXT NOT NULL, `propietario` TEXT NOT NULL, `rutaLocal` TEXT NOT NULL, `tipoContenido` TEXT NOT NULL, `tamanoBytes` INTEGER NOT NULL, `ancho` INTEGER NOT NULL, `alto` INTEGER NOT NULL, `revisionLocal` INTEGER NOT NULL, `sincronizacion` TEXT NOT NULL, `errorSincronizacion` TEXT, `codigoErrorSync` INTEGER, `modificadoUtc` INTEGER NOT NULL, PRIMARY KEY(`viajeId`), FOREIGN KEY(`viajeId`) REFERENCES `viajes`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "viajeId",
+            "columnName": "viajeId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "propietario",
+            "columnName": "propietario",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rutaLocal",
+            "columnName": "rutaLocal",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tipoContenido",
+            "columnName": "tipoContenido",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tamanoBytes",
+            "columnName": "tamanoBytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ancho",
+            "columnName": "ancho",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "alto",
+            "columnName": "alto",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "revisionLocal",
+            "columnName": "revisionLocal",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sincronizacion",
+            "columnName": "sincronizacion",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "errorSincronizacion",
+            "columnName": "errorSincronizacion",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "codigoErrorSync",
+            "columnName": "codigoErrorSync",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "modificadoUtc",
+            "columnName": "modificadoUtc",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "viajeId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_boletas_propietario",
+            "unique": false,
+            "columnNames": [
+              "propietario"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_boletas_propietario` ON `${TABLE_NAME}` (`propietario`)"
+          },
+          {
+            "name": "index_boletas_viajeId",
+            "unique": true,
+            "columnNames": [
+              "viajeId"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_boletas_viajeId` ON `${TABLE_NAME}` (`viajeId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "viajes",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "viajeId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '58a23289f060a3833b7230c5e77fca0e')"
+    ]
+  }
+}
