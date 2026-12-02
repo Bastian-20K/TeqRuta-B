@@ -96,9 +96,9 @@ class ApiTeqRutaTest {
 
     @Test
     fun httpSoloSeAdmiteParaElEmuladorEnDebug() {
-        assertTrue(runCatching { crearApi("http://10.0.2.2:8080/", false) { null } }.isFailure)
+        assertTrue(runCatching { crearApi("http://10.0.2.2:8181/", false) { null } }.isFailure)
         assertTrue(runCatching { crearApi("http://otros.invalid/", true) { null } }.isFailure)
-        assertNotNull(crearApi("http://10.0.2.2:8080/", true) { null })
+        assertNotNull(crearApi("http://10.0.2.2:8181/", true) { null })
         assertNotNull(crearApi("https://teqruta.invalid/", false) { null })
     }
 

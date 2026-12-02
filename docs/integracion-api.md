@@ -2,7 +2,20 @@
 
 ## Desarrollo en el emulador
 
-La variante debug usa `http://10.0.2.2:8080/` por defecto. Android permite HTTP únicamente hacia esa dirección en debug. Release requiere una URL HTTPS. La validación de certificados de OkHttp se mantiene.
+La variante debug usa `http://127.0.0.1:8181/` por defecto. Para conectar el emulador al backend local, configura el reenvío antes de abrir la aplicación:
+
+```powershell
+adb reverse tcp:8181 tcp:8181
+adb reverse --list
+```
+
+Como alternativa, la propiedad configurable permite usar la dirección especial del emulador:
+
+```powershell
+.\gradlew.bat :app:assembleDebug "-PteqrutaApiUrl=http://10.0.2.2:8181/"
+```
+
+Android permite HTTP en debug únicamente hacia `127.0.0.1` y `10.0.2.2`. Release conserva una URL HTTPS obligatoria y la validación de certificados de OkHttp.
 
 Con el backend ya en ejecución, desde PowerShell en la raíz de Android:
 

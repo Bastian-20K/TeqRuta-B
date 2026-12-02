@@ -31,7 +31,7 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("String", "TEQRUTA_API_URL", literalConfig(apiUrl.orElse("http://127.0.0.1:8080/").get()))
+            buildConfigField("String", "TEQRUTA_API_URL", literalConfig(apiUrl.orElse("http://127.0.0.1:8181/").get()))
         }
         release {
             buildConfigField("String", "TEQRUTA_API_URL", literalConfig(apiUrl.orElse("https://teqruta.invalid/").get()))
