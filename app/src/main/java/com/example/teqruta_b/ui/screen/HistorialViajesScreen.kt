@@ -70,6 +70,7 @@ fun HistorialViajesScreen(
                             Text(text = "Técnico: ${viaje.tecnico} | Matrícula: ${viaje.matricula}", style = MaterialTheme.typography.bodySmall)
                             Text(text = "Horario: ${viaje.horaInicio} - ${viaje.horaFin}", style = MaterialTheme.typography.bodySmall)
                             Text(text = "Distancia: ${viaje.distanciaRecorrida} Kms | Costo: $${viaje.costoTotal}", style = MaterialTheme.typography.titleSmall)
+                            viaje.estadoSincronizacion?.let { Text(it, style = MaterialTheme.typography.labelMedium) }
                         }
                     }
                 }

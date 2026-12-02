@@ -3,6 +3,7 @@ package com.example.teqruta_b.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.teqruta_b.data.local.entity.EstadoViajeLocal
+import com.example.teqruta_b.data.local.entity.EstadoSincronizacion
 import com.example.teqruta_b.data.local.entity.ViajeEntity
 import com.example.teqruta_b.data.repository.OperacionViajeException
 import com.example.teqruta_b.data.repository.ViajeRepository
@@ -11,6 +12,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -43,6 +46,23 @@ class ViajeViewModel(private val repository: ViajeRepository) : ViewModel() {
 
     init {
         recuperarViajeActivo()
+        viewModelScope.launch {
+            estado.map { it.id }.distinctUntilChanged().collectLatest { id ->
+                if (id.isEmpty()) return@collectLatest
+                repository.observar(id).catch { }.collect { viaje ->
+                    if (viaje == null) return@collect
+                    _estado.update { actual ->
+                        if (actual.id != id || actual.revisionLocal != viaje.revisionLocal) actual
+                        else actual.copy(
+                            costoTotal = viaje.costoProvisional,
+                            distanciaRecorrida = viaje.distancia,
+                            estadoSincronizacion = viaje.etiquetaSync(),
+                            errorSincronizacion = viaje.errorSincronizacion
+                        )
+                    }
+                }
+            }
+        }
     }
 
     fun recuperarViajeActivo() {
@@ -374,6 +394,9 @@ class ViajeViewModel(private val repository: ViajeRepository) : ViewModel() {
             peajes = peajes?.toString().orEmpty(),
             distanciaRecorrida = distancia,
             costoTotal = costoProvisional,
+            estadoSincronizacion = etiquetaSync(),
+            errorSincronizacion = errorSincronizacion,
+            revisionLocal = revisionLocal,
             horaInicio = formato.format(Date(inicioUtc)),
             horaFin = finUtc?.let { formato.format(Date(it)) }.orEmpty(),
             estadoViaje = when (estado) {
@@ -381,5 +404,11 @@ class ViajeViewModel(private val repository: ViajeRepository) : ViewModel() {
                 EstadoViajeLocal.FINALIZADO -> EstadoViaje.FINALIZADO
             }
         )
+    }
+
+    private fun ViajeEntity.etiquetaSync(): String? = if (propietario.isEmpty()) null else when (sincronizacion) {
+        EstadoSincronizacion.PENDIENTE -> "Pendiente de sincronización"
+        EstadoSincronizacion.SINCRONIZADO -> "Sincronizado"
+        EstadoSincronizacion.ERROR -> "Error de sincronización"
     }
 }

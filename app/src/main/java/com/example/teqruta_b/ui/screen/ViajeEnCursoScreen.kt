@@ -82,6 +82,8 @@ fun ViajeEnCursoScreen(
             modifier = Modifier.testTag("viaje_peajes").fillMaxWidth()
         )
 
+        estado.estadoSincronizacion?.let { Text(it, style = MaterialTheme.typography.labelMedium) }
+        estado.errorSincronizacion?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         estado.errorPersistencia?.let {
             Text(text = it, color = MaterialTheme.colorScheme.error)
         }

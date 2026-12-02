@@ -82,6 +82,8 @@ fun DetalleViajeScreen(
                     Text(text = "Peajes: $${if (viaje.peajes.isBlank()) "0" else viaje.peajes}", style = MaterialTheme.typography.bodyLarge)
                     Text(text = "Costo Total: $${viaje.costoTotal}", style = MaterialTheme.typography.headlineSmall)
                     Text("Costo provisional", style = MaterialTheme.typography.labelMedium)
+                    viaje.estadoSincronizacion?.let { Text(it, style = MaterialTheme.typography.labelMedium) }
+                    viaje.errorSincronizacion?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 }
             }
 

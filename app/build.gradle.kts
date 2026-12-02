@@ -4,6 +4,14 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+val apiUrl = providers.gradleProperty("teqrutaApiUrl")
+val apiServidorId = providers.gradleProperty("teqrutaServidorId").orElse("teqruta").get()
+
+fun literalConfig(value: String): String {
+    require(value.none { it == '\r' || it == '\n' })
+    return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+}
+
 android {
     namespace = "com.example.teqruta_b"
     compileSdk {
@@ -18,10 +26,15 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "TEQRUTA_SERVIDOR_ID", literalConfig(apiServidorId))
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "TEQRUTA_API_URL", literalConfig(apiUrl.orElse("http://127.0.0.1:8080/").get()))
+        }
         release {
+            buildConfigField("String", "TEQRUTA_API_URL", literalConfig(apiUrl.orElse("https://teqruta.invalid/").get()))
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
@@ -34,6 +47,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     sourceSets.getByName("androidTest").assets.srcDir("schemas")
 }
@@ -52,9 +66,14 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.room.runtime)
+    implementation(libs.retrofit.core)
+    implementation(libs.retrofit.gson)
+    implementation(libs.okhttp.client)
+    implementation(libs.androidx.work.runtime)
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

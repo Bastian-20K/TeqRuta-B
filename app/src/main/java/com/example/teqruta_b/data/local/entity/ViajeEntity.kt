@@ -1,5 +1,6 @@
 package com.example.teqruta_b.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -10,7 +11,7 @@ enum class EstadoSincronizacion { PENDIENTE, SINCRONIZADO, ERROR }
 
 @Entity(
     tableName = "viajes",
-    indices = [Index(value = ["indicadorActivo"], unique = true)]
+    indices = [Index(value = ["propietario", "indicadorActivo"], unique = true)]
 )
 data class ViajeEntity(
     @PrimaryKey val id: String,
@@ -31,5 +32,9 @@ data class ViajeEntity(
     val sincronizacion: EstadoSincronizacion = EstadoSincronizacion.PENDIENTE,
     val revisionLocal: Long = 1,
     // El índice admite un único 1 y múltiples NULL para los viajes finalizados.
-    val indicadorActivo: Int? = 1
+    val indicadorActivo: Int? = 1,
+    @ColumnInfo(defaultValue = "''") val propietario: String = "",
+    val versionServidor: Long? = null,
+    val errorSincronizacion: String? = null,
+    val codigoErrorSync: Int? = null
 )

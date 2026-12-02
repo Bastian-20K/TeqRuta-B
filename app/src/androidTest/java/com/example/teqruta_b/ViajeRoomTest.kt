@@ -1,9 +1,6 @@
 package com.example.teqruta_b
 
-import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
-import android.os.Process
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
@@ -32,6 +29,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
+import java.io.IOException
 
 @RunWith(AndroidJUnit4::class)
 class ViajeRoomTest {
@@ -168,12 +166,12 @@ class ViajeRoomTest {
     }
 
     @Test
-    fun registraFinalizaYEditaSinPermisoDeInternet() = runBlocking {
-        assertEquals(
-            PackageManager.PERMISSION_DENIED,
-            contexto.checkPermission(Manifest.permission.INTERNET, Process.myPid(), Process.myUid())
-        )
-        val repo = RoomViajeRepository(db)
+    fun registraFinalizaYEditaSinConexionAlServidor() = runBlocking {
+        var intentos = 0
+        val repo = RoomViajeRepository(db) {
+            intentos++
+            throw IOException("Sin conexión simulada")
+        }
         val activo = repo.iniciar(nuevoViaje())
         repo.finalizar(activo.id, 1025, 2000)
         val editado = repo.editar(activo.id, "Talcahuano", "Clínica Biobío", 3500)
@@ -182,6 +180,7 @@ class ViajeRoomTest {
         assertEquals(3L, editado.revisionLocal)
         assertEquals(listOf(editado), repo.pendientes.first())
         assertEquals(editado, repo.obtener(activo.id))
+        assertEquals(3, intentos)
     }
 
     private fun abrir() = Room.databaseBuilder(contexto, AppDatabase::class.java, nombre).build()

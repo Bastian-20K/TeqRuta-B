@@ -20,7 +20,8 @@ import com.example.teqruta_b.viewmodel.ViajeViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppNavigation(
-    viajeViewModel: ViajeViewModel
+    viajeViewModel: ViajeViewModel,
+    controlesSesion: @Composable () -> Unit = {}
 ) {
     val navController = rememberNavController()
     val estado by viajeViewModel.estado.collectAsState()
@@ -67,6 +68,7 @@ fun AppNavigation(
                         titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 )
+                controlesSesion()
                 if (estado.isLoading) {
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
@@ -130,6 +132,12 @@ fun AppNavigation(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                             style = MaterialTheme.typography.labelMedium
                         )
+                        estado.estadoSincronizacion?.let {
+                            Text(it, Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.labelMedium)
+                        }
+                        estado.errorSincronizacion?.let {
+                            Text(it, Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.error)
+                        }
                         ResumenViajeScreen(navController = navController, viewModel = viajeViewModel)
                     }
                     EstadoViaje.NO_INICIADO -> {

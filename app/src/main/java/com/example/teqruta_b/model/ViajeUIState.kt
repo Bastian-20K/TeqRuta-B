@@ -26,5 +26,8 @@ data class ViajeUIState(
     val isLoading: Boolean = false,
     val isRestoring: Boolean = false,
     val errorPersistencia: String? = null,
+    val estadoSincronizacion: String? = null,
+    val errorSincronizacion: String? = null,
+    val revisionLocal: Long? = null,
     val errores: ViajeErrores = ViajeErrores()
 )
