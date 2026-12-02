@@ -42,12 +42,15 @@ class BoletaRoomTest {
                         100, 1000, 1000, 'EN_CURSO', 'PENDIENTE', 1, 1, 'prueba:1')
                 """.trimIndent(), arrayOf(id))
             }
-            Room.databaseBuilder(contexto, AppDatabase::class.java, nombre)
-                .addMigrations(AppDatabase.MIGRACION_2_3).build().use { room ->
-                    assertEquals(3, room.openHelper.writableDatabase.version)
-                    assertNotNull(room.viajes().obtener(id, "prueba:1"))
-                    assertNull(room.boletas().obtener(id, "prueba:1"))
-                }
+            val room = Room.databaseBuilder(contexto, AppDatabase::class.java, nombre)
+                .addMigrations(AppDatabase.MIGRACION_2_3).build()
+            try {
+                assertEquals(3, room.openHelper.writableDatabase.version)
+                assertNotNull(room.viajes().obtener(id, "prueba:1"))
+                assertNull(room.boletas().obtener(id, "prueba:1"))
+            } finally {
+                room.close()
+            }
         } finally {
             contexto.deleteDatabase(nombre)
         }
@@ -55,7 +58,8 @@ class BoletaRoomTest {
 
     @Test
     fun reemplazoIncrementaRevisionYRespuestaAntiguaNoConfirma() = runBlocking {
-        Room.inMemoryDatabaseBuilder(contexto, AppDatabase::class.java).build().use { db ->
+        val db = Room.inMemoryDatabaseBuilder(contexto, AppDatabase::class.java).build()
+        try {
             val propietario = "prueba:1"
             val viaje = RoomViajeRepository(db, propietario).iniciar(viaje())
             val dao = db.boletas()
@@ -72,12 +76,15 @@ class BoletaRoomTest {
             assertEquals(2L, dao.obtener(viaje.id, propietario)?.revisionLocal)
             assertEquals(1, dao.confirmar(propietario, viaje.id, 2))
             assertEquals(EstadoSincronizacion.SINCRONIZADO, dao.obtener(viaje.id, propietario)?.sincronizacion)
+        } finally {
+            db.close()
         }
     }
 
     @Test
     fun repositorioComprimeYReemplazaSinConservarElArchivoAnterior() = runBlocking {
-        Room.inMemoryDatabaseBuilder(contexto, AppDatabase::class.java).build().use { db ->
+        val db = Room.inMemoryDatabaseBuilder(contexto, AppDatabase::class.java).build()
+        try {
             val propietario = "prueba:1"
             val viaje = RoomViajeRepository(db, propietario).iniciar(viaje())
             val directorio = File(contexto.cacheDir, "boletas-${UUID.randomUUID()}")
@@ -101,12 +108,15 @@ class BoletaRoomTest {
                 entrada.delete()
                 directorio.deleteRecursively()
             }
+        } finally {
+            db.close()
         }
     }
 
     @Test
     fun conflictoPermaneceVisibleYSeparadoPorCuenta() = runBlocking {
-        Room.inMemoryDatabaseBuilder(contexto, AppDatabase::class.java).build().use { db ->
+        val db = Room.inMemoryDatabaseBuilder(contexto, AppDatabase::class.java).build()
+        try {
             val propietario = "prueba:1"
             val viaje = RoomViajeRepository(db, propietario).iniciar(viaje())
             val boleta = boleta(viaje.id, propietario, 1, "foto.jpg")
@@ -118,6 +128,8 @@ class BoletaRoomTest {
             assertEquals(EstadoSincronizacion.ERROR, guardada?.sincronizacion)
             assertEquals(409, guardada?.codigoErrorSync)
             assertNull(db.boletas().obtener(viaje.id, "prueba:2"))
+        } finally {
+            db.close()
         }
     }
 
